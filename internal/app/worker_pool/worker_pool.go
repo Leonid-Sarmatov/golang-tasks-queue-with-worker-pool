@@ -15,7 +15,6 @@ type WorkerPool struct {
 	workersNum  domain.WorkersNumber
 	exec        domain.Executor
 	queue       chan domain.Task
-	semaphore   chan struct{}
 	wg          sync.WaitGroup
 }
 
