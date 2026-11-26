@@ -7,10 +7,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	"worker_pool/internal/app/appmetrics"
 	"worker_pool/internal/app/conf"
 	"worker_pool/internal/app/execute"
 	"worker_pool/internal/app/handlers"
-	"worker_pool/internal/app/kuber"
 
 	workerpool "worker_pool/internal/app/worker_pool"
 	httpserver "worker_pool/internal/transport/http_server"
@@ -34,8 +34,8 @@ func Run() {
 		cfg.GetTaskProcessingDuration(),
 		cfg.GetTaskProbabilityFailed())
 
-	// Create kubernetes adapter
-	ka := kuber.NewKubernetesAdapter()
+	// Create kubernetes metrics controller
+	ka := appmetrics.NewKubernetesMetrics()
 
 	// Init and run worker pool
 	wp := workerpool.NewWorkerPool(

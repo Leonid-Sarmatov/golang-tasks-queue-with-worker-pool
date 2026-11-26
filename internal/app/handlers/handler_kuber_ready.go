@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"net/http"
 
-	"worker_pool/internal/app/kuber"
+	"worker_pool/internal/app/appmetrics"
 )
 
-func MakeHandler_KuberReady(ka *kuber.KubernetesAdapter) http.HandlerFunc {
+func MakeHandler_KuberReady(ka *appmetrics.KubernetesMetrics) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		fmt.Printf("[KuberReady]\n")
 
