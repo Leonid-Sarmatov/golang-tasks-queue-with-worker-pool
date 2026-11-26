@@ -2,18 +2,12 @@ package workerpool
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand"
 	"sync"
 	"time"
 
 	"worker_pool/internal/core/domain"
-)
-
-var (
-	ErrQueueIsLocked   = errors.New("worker pool has stopped, queue is locked")
-	ErrQueueIsOwerflow = errors.New("worker pool queue is owerflow")
 )
 
 type WorkerPool struct {
