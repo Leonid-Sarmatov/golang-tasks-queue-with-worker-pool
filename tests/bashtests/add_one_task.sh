@@ -3,5 +3,5 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "1",
     "payload": "обработать данные",
-    "max_retries": 3
+    "max_attempts": 3
   }'

@@ -3,7 +3,7 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "1",
     "payload": "задача 1",
-    "max_retries": 3
+    "max_attempts": 3
   }'
 
 curl -X POST http://localhost:8080/enqueue \
@@ -11,7 +11,7 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "2",
     "payload": "задача 2",
-    "max_retries": 5
+    "max_attempts": 5
   }'
 
 curl -X POST http://localhost:8080/enqueue \
@@ -19,7 +19,7 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "3",
     "payload": "задача без возможности повторить выполнение",
-    "max_retries": 0
+    "max_attempts": 0
   }'
 
 curl -X POST http://localhost:8080/enqueue \
@@ -27,7 +27,7 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "4",
     "payload": "задача с некорректными данными",
-    "max_retries": -10
+    "max_attempts": -10
   }'
 
 curl -X POST http://localhost:8080/enqueue \
@@ -35,5 +35,5 @@ curl -X POST http://localhost:8080/enqueue \
   -d '{
     "id": "5",
     "payload": "задача 5",
-    "max_retries": 3
+    "max_attempts": 3
   }'

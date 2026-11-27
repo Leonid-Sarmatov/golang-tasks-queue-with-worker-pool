@@ -10,7 +10,7 @@ import (
 type Task struct {
 	ID             string `json:"id"`
 	Payload        string `json:"payload"`
-	MaxRetries     int    `json:"max_retries"`
+	MaxRetries     int    `json:"max_attempts"`
 	CurrentRetries int    `json:"current_retries"`
 	State          string `json:"state"`
 }

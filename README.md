@@ -12,7 +12,7 @@ mux.HandleFunc("/enqueue", GetAddTaskHandler(wp))
 {
 	"id":          "123",
     "payload":     "any text",
-	"max_retries": 3
+	"max_attempts": 3
 }
 ```
 Use this scrips to test task submission:
