@@ -12,7 +12,7 @@ func ExecuteTask(task Task) (Task, error) {
 
 	// Check attempt counter
 	if task.MaxAttempts <= task.CurrentAttempt {
-		return task, ErrRetriesOwerflow
+		return task, ErrRetriesOverflow
 	}
 
 	// Increment attempt counter
@@ -25,7 +25,7 @@ func ExecuteTask(task Task) (Task, error) {
 }
 
 func DoneTask(task Task) (Task, error) {
-	// No-op if task is already вщту
+	// No-op if task is already done
 	if task.State == TaskStateTypeDone {
 		return task, nil
 	}
@@ -68,7 +68,7 @@ func TaskToQueue(task Task) (Task, error) {
 
 	// Check attempt counter
 	if task.MaxAttempts <= task.CurrentAttempt {
-		return task, ErrRetriesOwerflow
+		return task, ErrRetriesOverflow
 	}
 
 	// Change state
