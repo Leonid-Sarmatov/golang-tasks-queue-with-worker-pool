@@ -2,27 +2,35 @@ package handlers
 
 import (
 	"fmt"
-	"log"
+	"io"
 	"net/http"
 
-	workerpool "worker_pool/internal/app/worker_pool"
+	"worker_pool/internal/app/appmetrics"
 )
 
-func MakeHandler_PrometheusMetrics(wp *workerpool.WorkerPool) http.HandlerFunc {
+func MakeHandler_PrometheusMetrics(
+	registry *appmetrics.MetricRegistry,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", http.MethodGet)
+			http.Error(
+				w,
+				"method not allowed",
+				http.StatusMethodNotAllowed,
+			)
+			return
+		}
+
+		body := registry.Render()
+
 		w.Header().Set(
 			"Content-Type",
 			"text/plain; version=0.0.4; charset=utf-8",
 		)
 
-		_, err := fmt.Fprintf(w,
-			"# HELP worker_pool_queue_length Number of queued tasks.\n"+
-				"# TYPE worker_pool_queue_length gauge\n"+
-				"worker_pool_queue_length %d\n",
-			wp.QueueLoad(),
-		)
-		if err != nil {
-			log.Printf("failed to write Prometheus metrics: %v", err)
+		if _, err := io.WriteString(w, body); err != nil {
+			fmt.Printf("failed to write Prometheus metrics: %v", err)
 		}
 	}
 }

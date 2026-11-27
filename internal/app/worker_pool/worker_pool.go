@@ -7,12 +7,14 @@ import (
 	"sync"
 	"time"
 
+	"worker_pool/internal/app/appmetrics"
 	"worker_pool/internal/core/domain"
 )
 
 type WorkerPool struct {
 	ctxShutdown context.Context
 	workersNum  domain.WorkersNumber
+	taskMetrics *appmetrics.TasksMetrics
 	exec        domain.Executor
 	queue       chan domain.Task
 	wg          sync.WaitGroup
@@ -21,17 +23,18 @@ type WorkerPool struct {
 func NewWorkerPool(
 	ctxShutdown context.Context,
 	workersNum domain.WorkersNumber,
-	queueSize domain.TaskQueueSize,
+	taskMetrics *appmetrics.TasksMetrics,
 	exec domain.Executor,
+	queueSize domain.TaskQueueSize,
 ) *WorkerPool {
 	var wp WorkerPool
 
 	wp.ctxShutdown = ctxShutdown
-
 	wp.workersNum = workersNum
-	wp.queue = make(chan domain.Task, queueSize)
+	wp.taskMetrics = taskMetrics
 	wp.exec = exec
 
+	wp.queue = make(chan domain.Task, queueSize)
 	wp.wg = sync.WaitGroup{}
 
 	return &wp
@@ -55,6 +58,7 @@ func (wp *WorkerPool) AddTaskToQueue(taskIn domain.Task) error {
 		fmt.Printf("rejected task, task=%v\n", taskIn)
 		return ErrQueueIsLocked
 	case wp.queue <- taskOut:
+		wp.taskMetrics.IncrementAcceptedTotal()
 		return nil
 	default:
 		return ErrQueueIsOwerflow
@@ -110,6 +114,8 @@ func (wp *WorkerPool) processor(t domain.Task) {
 			return
 		}
 
+		wp.taskMetrics.IncrementQueuedOrRunning()
+
 		// Execute task
 		t, errExec := wp.exec(t)
 		if errExec != nil {
@@ -117,6 +123,7 @@ func (wp *WorkerPool) processor(t domain.Task) {
 			t, err = domain.FailTask(t)
 			if err != nil {
 				fmt.Printf("failed to mark task as failed, task=%v, err=%v\n", t, err)
+				wp.taskMetrics.DecrementQueuedOrRunning()
 				return
 			}
 
@@ -141,8 +148,9 @@ func (wp *WorkerPool) processor(t domain.Task) {
 			return
 		}
 		fmt.Printf("successful complete task, task=%v\n", t)
-	}
 
+		wp.taskMetrics.DecrementQueuedOrRunning()
+	}
 }
 
 func (wp *WorkerPool) retry(t domain.Task) {

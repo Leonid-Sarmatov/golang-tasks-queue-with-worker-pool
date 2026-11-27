@@ -29,20 +29,34 @@ func Run() {
 	// Upload configurations
 	cfg := conf.NewConfEnv()
 
+	// Create kubernetes metrics controller
+	ka := appmetrics.NewKubernetesMetrics()
+
+	// Create task metrics controller
+	tm, err := appmetrics.NewTasksMetrics()
+	if err != nil {
+		fmt.Printf("failed to get task-in-process metric, err=%v", err)
+		return
+	}
+
+	// Create and init application metrics registry
+	mr := appmetrics.NewMetricRegistry()
+	mr.AttachMetric(
+		tm.GetAcceptedTotalMetric(),
+		tm.GetQueuedOrRunningMetric())
+
 	// Create task executor
 	execute_func := execute.MakeExecutor(
 		cfg.GetTaskProcessingDuration(),
 		cfg.GetTaskProbabilityFailed())
 
-	// Create kubernetes metrics controller
-	ka := appmetrics.NewKubernetesMetrics()
-
 	// Init and run worker pool
 	wp := workerpool.NewWorkerPool(
 		ctx,
 		cfg.GetWorkersNumber(),
-		cfg.GetTaskQueueSize(),
-		execute_func)
+		tm,
+		execute_func,
+		cfg.GetTaskQueueSize())
 	wp.Run()
 
 	// Create and start HTTP server
@@ -55,7 +69,7 @@ func Run() {
 		handlers.MakeHandler_AddTask(wp),
 		handlers.MakeHandler_KuberReady(ka),
 		handlers.MakeHandler_KuberMetrics(wp),
-		handlers.MakeHandler_PrometheusMetrics(wp))
+		handlers.MakeHandler_PrometheusMetrics(mr))
 	server.Init()
 
 	// Mark the application as ready
