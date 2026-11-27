@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -50,7 +51,16 @@ func MakeHandler_AddTask(wp *workerpool.WorkerPool) http.HandlerFunc {
 
 		// Put task into queue
 		err = wp.AddTaskToQueue(task)
-		if err != nil {
+		switch {
+		case errors.Is(err, workerpool.ErrQueueIsOwerflow):
+			fmt.Printf("queue is owerflow\n")
+			http.Error(w, "queue is owerflow", http.StatusServiceUnavailable)
+			return
+		case errors.Is(err, workerpool.ErrQueueIsLocked):
+			fmt.Printf("queue is locked\n")
+			http.Error(w, "queue is locked", http.StatusServiceUnavailable)
+			return
+		case err != nil:
 			fmt.Printf("failed to add task to queue: %v\n", err)
 			http.Error(w, "failed to add task to queue", http.StatusInternalServerError)
 			return
