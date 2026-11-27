@@ -25,7 +25,7 @@ spec:
         - name: WORKERS_NUMBER
           value: "8"
         - name: TASK_QUEUE_SIZE
-          value: "64"
+          value: "1024"
         - name: TASK_PROBABILITY_FAILED
           value: "50"
         - name: TASK_PROCESSING_DURATION

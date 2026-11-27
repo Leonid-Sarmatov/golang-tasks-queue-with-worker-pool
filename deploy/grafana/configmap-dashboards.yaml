@@ -12,7 +12,7 @@ data:
       "tags": ["worker-pool"],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "5s",
       "time": {
         "from": "now-5m",
@@ -21,14 +21,14 @@ data:
       "panels": [
         {
           "id": 1,
-          "title": "Доступные targets",
+          "title": "Доступные реплики",
           "description": "Число реплик с успешным последним scrape. Не Kubernetes Ready.",
           "type": "stat",
           "gridPos": {
             "x": 0,
             "y": 0,
-            "w": 6,
-            "h": 8
+            "w": 8,
+            "h": 6
           },
           "datasource": {
             "type": "prometheus",
@@ -38,14 +38,16 @@ data:
             {
               "refId": "A",
               "expr": "sum(up{job=\"worker-pool\", namespace=\"apps\"})",
-              "instant": true
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
             "defaults": {
               "unit": "short",
               "decimals": 0,
-              "min": 0
+              "min": 0,
+              "noValue": "Нет данных"
             },
             "overrides": []
           },
@@ -56,17 +58,105 @@ data:
               "values": false
             },
             "colorMode": "value",
-            "graphMode": "none"
+            "graphMode": "none",
+            "textMode": "auto"
           }
         },
         {
           "id": 2,
-          "title": "Очередь по подам",
+          "title": "Задачи в очереди и работе",
+          "description": "Суммарное текущее количество задач в очереди и выполнении по всем Pod.",
+          "type": "stat",
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(worker_pool_tasks_queued_or_running{job=\"worker-pool\", namespace=\"apps\"})",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "noValue": "Нет данных"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "auto"
+          }
+        },
+        {
+          "id": 3,
+          "title": "Принято за последние 30 дней",
+          "description": "Оценка по сохранённым метрикам за последние 30 дней с учётом наблюдаемых сбросов счётчиков.",
+          "type": "stat",
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(increase(worker_pool_tasks_accepted_total{job=\"worker-pool\", namespace=\"apps\"}[30d]))",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "noValue": "Нет данных"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "auto"
+          }
+        },
+        {
+          "id": 4,
+          "title": "Задачи в очереди и работе по Pod",
+          "description": "Текущее количество задач в очереди и выполнении для каждого Pod. Короткие пики между scrape могут быть не видны.",
           "type": "timeseries",
           "gridPos": {
-            "x": 6,
-            "y": 0,
-            "w": 18,
+            "x": 0,
+            "y": 6,
+            "w": 12,
             "h": 8
           },
           "datasource": {
@@ -76,9 +166,10 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "worker_pool_queue_length{job=\"worker-pool\", namespace=\"apps\"}",
+              "expr": "worker_pool_tasks_queued_or_running{job=\"worker-pool\", namespace=\"apps\"}",
               "legendFormat": "{{pod}}",
-              "range": true
+              "range": true,
+              "instant": false
             }
           ],
           "fieldConfig": {
@@ -90,6 +181,115 @@ data:
                 "mode": "palette-classic"
               },
               "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": ["lastNotNull", "max"]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "Всего принято по Pod - с запуска процесса",
+          "description": "Накопительное количество принятых задач каждого процесса. Сбрасывается при перезапуске. Это не количество завершённых задач и не вечный итог приложения.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 12,
+            "y": 6,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "worker_pool_tasks_accepted_total{job=\"worker-pool\", namespace=\"apps\"}",
+              "legendFormat": "{{pod}}",
+              "range": true,
+              "instant": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": ["lastNotNull", "max"]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "title": "Скорость приёма задач по Pod",
+          "description": "Средняя скорость приёма задач, задач/с. rate вычисляется для каждой серии до суммирования. Окно определяется через $__rate_interval.",
+          "type": "timeseries",
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (rate(worker_pool_tasks_accepted_total{job=\"worker-pool\", namespace=\"apps\"}[$__rate_interval]))",
+              "legendFormat": "{{pod}}",
+              "range": true,
+              "instant": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops",
+              "decimals": 2,
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10,
                 "spanNulls": false
               }
             },
