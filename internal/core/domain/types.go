@@ -21,3 +21,10 @@ const (
 )
 
 type Executor func(Task) (Task, error)
+
+type KindType string
+
+const (
+	KindTypeGauge   KindType = "gauge"
+	KindTypeCounter KindType = "counter"
+)

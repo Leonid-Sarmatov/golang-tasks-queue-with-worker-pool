@@ -19,3 +19,7 @@ func IsProbabilityValid(p Probability) bool {
 func IsIdValid(id ID) bool {
 	return id != ""
 }
+
+func IsKindTypeValid(k KindType) bool {
+	return k == KindTypeGauge || k == KindTypeCounter
+}
